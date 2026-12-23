@@ -1,0 +1,554 @@
+{
+  "name": "human-genes",
+  "title": "List of Human Genes with Symbols and Names",
+  "description": "Only 19,300 of the 45,600 human genes with an approved name make proteins; most of the rest are RNA genes or disabled copies called pseudogenes. Every approved human gene, with its symbol, name, type, chromosome, earlier symbols, approval date and database ids.",
+  "keywords": [
+    "list of human genes",
+    "human gene symbols",
+    "human gene names",
+    "how many genes do humans have",
+    "protein-coding genes",
+    "genes per chromosome",
+    "HGNC gene list",
+    "gene symbol to Ensembl ID",
+    "gene symbol to Entrez ID",
+    "gene names changed by Excel"
+  ],
+  "licenses": [
+    {
+      "name": "CC0-1.0",
+      "title": "Creative Commons Zero (public domain). HGNC recommends, but does not require, attribution.",
+      "path": "https://www.genenames.org/about/license/"
+    }
+  ],
+  "sources": [
+    {
+      "title": "HUGO Gene Nomenclature Committee (HGNC), complete set of approved human gene symbols",
+      "path": "https://www.genenames.org/download/archive/"
+    },
+    {
+      "title": "Genome Reference Consortium, Human Genome Assembly GRCh38.p14: chromosome lengths",
+      "path": "https://www.ncbi.nlm.nih.gov/grc/human/data"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "monthly",
+    "workflow": ".github/workflows/update.yml",
+    "gate": {
+      "resources": {
+        "genes-by-chromosome": {
+          "key": "chromosome",
+          "minRows": 26,
+          "maxKeyLoss": 0
+        },
+        "genes": {
+          "key": "hgnc_id",
+          "minRows": 44000,
+          "maxKeyLoss": 0.02
+        },
+        "approvals-by-year": {
+          "key": [
+            "year",
+            "locus_group"
+          ],
+          "dateField": "year",
+          "minRows": 164,
+          "maxKeyLoss": 0
+        },
+        "date-like-symbols": {
+          "key": "old_symbol",
+          "minRows": 28
+        }
+      }
+    }
+  },
+  "status": "monitored",
+  "views": [
+    {
+      "name": "genes-by-chromosome-length",
+      "title": "Chromosome 19 has 1,400 protein-coding genes, more than chromosome 2, which is four times as long",
+      "description": "Each dot is a chromosome, placed by its length and its number of protein-coding genes. Genes found on both X and Y are counted on each.",
+      "resources": [
+        "genes-by-chromosome"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 380,
+        "transform": [
+          {
+            "filter": "datum.length_bases != null && toNumber(datum.length_bases) > 1000000"
+          },
+          {
+            "calculate": "'' + datum.chromosome",
+            "as": "lab"
+          },
+          {
+            "calculate": "toNumber(datum.length_bases) / 1e6",
+            "as": "mb"
+          },
+          {
+            "calculate": "toNumber(datum.protein_coding)",
+            "as": "n"
+          },
+          {
+            "calculate": "toNumber(datum.protein_coding_per_million_bases)",
+            "as": "d"
+          },
+          {
+            "calculate": "datum.lab == '19' || datum.lab == '2' ? 'Chromosome ' + datum.lab + ': ' + format(datum.n, ',') : datum.lab",
+            "as": "text"
+          }
+        ],
+        "encoding": {
+          "x": {
+            "field": "mb",
+            "type": "quantitative",
+            "axis": {
+              "title": "Length of the chromosome (million DNA bases)",
+              "grid": false
+            },
+            "scale": {
+              "domain": [
+                0,
+                270
+              ],
+              "nice": false
+            }
+          },
+          "y": {
+            "field": "n",
+            "type": "quantitative",
+            "axis": {
+              "title": "Protein-coding genes",
+              "tickCount": 5
+            },
+            "scale": {
+              "domain": [
+                0,
+                2200
+              ],
+              "nice": false
+            }
+          },
+          "tooltip": [
+            {
+              "field": "lab",
+              "type": "nominal",
+              "title": "Chromosome"
+            },
+            {
+              "field": "n",
+              "type": "quantitative",
+              "title": "Protein-coding genes",
+              "format": ","
+            },
+            {
+              "field": "mb",
+              "type": "quantitative",
+              "title": "Length (million bases)",
+              "format": ".0f"
+            },
+            {
+              "field": "d",
+              "type": "quantitative",
+              "title": "Genes per million bases",
+              "format": ".1f"
+            }
+          ]
+        },
+        "layer": [
+          {
+            "mark": {
+              "type": "circle",
+              "size": 75,
+              "opacity": 1
+            },
+            "encoding": {
+              "color": {
+                "condition": {
+                  "test": "datum.lab == '19' || datum.lab == '2'",
+                  "value": "#111827"
+                },
+                "value": "#8b929d"
+              }
+            }
+          },
+          {
+            "mark": {
+              "type": "text",
+              "dy": -12,
+              "fontSize": 12
+            },
+            "encoding": {
+              "text": {
+                "field": "text",
+                "type": "nominal"
+              },
+              "color": {
+                "condition": {
+                  "test": "datum.lab == '19' || datum.lab == '2'",
+                  "value": "#111827"
+                },
+                "value": "#6b7280"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "approvals-by-year",
+      "title": "In 2004, three in four newly named genes were protein-coding; in 2025 it was 2 out of 960",
+      "description": "Genes by the year their entry was first approved, for full years. This is when they got an official name, not when they were discovered. It leaves out 1,000 entries of other types.",
+      "resources": [
+        "approvals-by-year"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 340,
+        "transform": [
+          {
+            "calculate": "isDate(datum.year) ? utcyear(datum.year) : toNumber(datum.year)",
+            "as": "yr"
+          },
+          {
+            "filter": "datum.locus_group != 'other' && datum.yr < year(now())"
+          },
+          {
+            "calculate": "toNumber(datum.genes)",
+            "as": "n"
+          },
+          {
+            "calculate": "datum.locus_group == 'protein-coding gene' ? 'Protein-coding genes' : datum.locus_group == 'pseudogene' ? 'Pseudogenes' : 'RNA genes'",
+            "as": "kind"
+          },
+          {
+            "calculate": "datum.locus_group == 'protein-coding gene' ? 0 : datum.locus_group == 'pseudogene' ? 2 : 1",
+            "as": "ord"
+          }
+        ],
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "yr",
+            "type": "ordinal",
+            "axis": {
+              "title": "Year first approved",
+              "values": [
+                1986,
+                1990,
+                1995,
+                2000,
+                2005,
+                2010,
+                2015,
+                2020,
+                2025
+              ],
+              "labelAngle": 0
+            }
+          },
+          "y": {
+            "field": "n",
+            "type": "quantitative",
+            "aggregate": "sum",
+            "axis": {
+              "title": "Newly approved genes",
+              "tickCount": 5
+            }
+          },
+          "color": {
+            "field": "kind",
+            "type": "nominal",
+            "scale": {
+              "domain": [
+                "Protein-coding genes",
+                "RNA genes",
+                "Pseudogenes"
+              ],
+              "range": [
+                "#111827",
+                "#8b929d",
+                "#d1d5db"
+              ]
+            },
+            "legend": {
+              "title": null,
+              "orient": "top"
+            }
+          },
+          "order": {
+            "field": "ord",
+            "type": "quantitative"
+          },
+          "tooltip": [
+            {
+              "field": "yr",
+              "type": "ordinal",
+              "title": "Year"
+            },
+            {
+              "field": "kind",
+              "type": "nominal",
+              "title": "Type"
+            },
+            {
+              "field": "n",
+              "aggregate": "sum",
+              "type": "quantitative",
+              "title": "Newly approved genes",
+              "format": ","
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "resources": [
+    {
+      "name": "genes",
+      "path": "data/genes.csv",
+      "title": "Every approved human gene: symbol, name, type, chromosome, earlier symbols, dates and ids",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "hgnc_id"
+        ],
+        "fields": [
+          {
+            "name": "hgnc_id",
+            "type": "string",
+            "description": "HGNC's permanent id for the gene, such as HGNC:1100. It stays the same when the symbol changes.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "symbol",
+            "type": "string",
+            "description": "Approved symbol, such as BRCA1.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "description": "Approved full name.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "locus_group",
+            "type": "string",
+            "description": "Broad type: protein-coding gene, non-coding RNA (genes whose product is RNA, not protein), pseudogene (a disabled copy of a gene) or other.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "locus_type",
+            "type": "string",
+            "description": "Detailed type, such as RNA, micro or T cell receptor gene.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "chromosome",
+            "type": "string",
+            "description": "Chromosome, read from the location: 1 to 22, X, Y, X and Y (on both), or MT (mitochondrion). Blank if HGNC gives none. Derived by DataHub."
+          },
+          {
+            "name": "location",
+            "type": "string",
+            "description": "Position as a chromosome band, such as 17q21.31 (chromosome 17, long arm, band 21.31), with HGNC's notes such as not on reference assembly."
+          },
+          {
+            "name": "previous_symbols",
+            "type": "string",
+            "description": "Symbols HGNC approved earlier for this gene, or for entries merged into it, separated by |."
+          },
+          {
+            "name": "alias_symbols",
+            "type": "string",
+            "description": "Other symbols in use for the gene, separated by |."
+          },
+          {
+            "name": "date_approved",
+            "type": "date",
+            "description": "Date the entry was first approved, not when the gene was discovered. 1986-01-01 appears to stand for early entries without an exact date.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "date_symbol_changed",
+            "type": "date",
+            "description": "Date the symbol was last changed. Blank if never changed or not recorded."
+          },
+          {
+            "name": "ncbi_gene_id",
+            "type": "string",
+            "description": "Id in NCBI Gene."
+          },
+          {
+            "name": "ensembl_gene_id",
+            "type": "string",
+            "description": "Id in Ensembl."
+          },
+          {
+            "name": "uniprot_ids",
+            "type": "string",
+            "description": "Ids of the gene's protein or proteins in UniProt, separated by |."
+          }
+        ]
+      }
+    },
+    {
+      "name": "genes-by-chromosome",
+      "path": "data/genes-by-chromosome.csv",
+      "title": "Genes on each chromosome by type, with chromosome length",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "chromosome"
+        ],
+        "fields": [
+          {
+            "name": "chromosome",
+            "type": "string",
+            "description": "Chromosome: 1 to 22, X, Y, MT (mitochondrion) or Not placed.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "length_bases",
+            "type": "integer",
+            "description": "Length of the chromosome in bases (DNA letters) on the GRCh38.p14 reference, from the Genome Reference Consortium, estimated gaps included. Blank for Not placed."
+          },
+          {
+            "name": "protein_coding",
+            "type": "integer",
+            "description": "Approved protein-coding genes. Genes on both X and Y are counted on each."
+          },
+          {
+            "name": "non_coding_rna",
+            "type": "integer",
+            "description": "Approved genes for RNA that is not turned into protein."
+          },
+          {
+            "name": "pseudogene",
+            "type": "integer",
+            "description": "Approved pseudogenes: disabled copies of genes."
+          },
+          {
+            "name": "other",
+            "type": "integer",
+            "description": "Other approved entries: immune-receptor segments, readthrough genes, fragile sites, viral remnants, regions and genes of unknown type."
+          },
+          {
+            "name": "total",
+            "type": "integer",
+            "description": "All approved entries on the chromosome. X and Y both include the genes they share, so the column adds up to more than the number of genes."
+          },
+          {
+            "name": "protein_coding_per_million_bases",
+            "type": "number",
+            "description": "Protein-coding genes per million bases. Calculated by DataHub."
+          }
+        ]
+      }
+    },
+    {
+      "name": "approvals-by-year",
+      "path": "data/approvals-by-year.csv",
+      "title": "Genes by year first approved and type",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "year",
+          "locus_group"
+        ],
+        "fields": [
+          {
+            "name": "year",
+            "type": "year",
+            "description": "Year the entry was first approved. The latest year is part-complete.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "locus_group",
+            "type": "string",
+            "description": "Broad type today: protein-coding gene, non-coding RNA (genes whose product is RNA, not protein), pseudogene (a disabled copy of a gene) or other.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "genes",
+            "type": "integer",
+            "description": "Entries first approved that year and still approved now.",
+            "constraints": {
+              "required": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "date-like-symbols",
+      "path": "data/date-like-symbols.csv",
+      "title": "Gene symbols replaced because spreadsheets turned them into dates",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "old_symbol"
+        ],
+        "fields": [
+          {
+            "name": "old_symbol",
+            "type": "string",
+            "description": "Earlier symbol that a spreadsheet reads as a date.",
+            "constraints": {
+              "required": true
+            }
+          },
+          {
+            "name": "symbol",
+            "type": "string",
+            "description": "Approved symbol now."
+          },
+          {
+            "name": "hgnc_id",
+            "type": "string",
+            "description": "HGNC's permanent id for the gene."
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "description": "Approved full name."
+          },
+          {
+            "name": "date_symbol_changed",
+            "type": "date",
+            "description": "Date the symbol was last changed."
+          }
+        ]
+      }
+    }
+  ]
+}
