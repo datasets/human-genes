@@ -119,11 +119,12 @@ def main():
 
     # Genes whose earlier symbol reads as a date. HGNC replaced these in 2019; two short-lived older ones are left out:
     # SEP3 (SEPTIN3, already SEPT3 by then) and FEB3 (a seizure locus later merged into SCN1A).
+    # So had SEPT13: it was already SEPT7P2 by 2015, and became SEPTIN7P2 in 2019.
     renamed = [{"old_symbol": s, "symbol": g["symbol"], "hgnc_id": g["hgnc_id"], "name": g["name"], "date_symbol_changed": g["date_symbol_changed"]}
                for g in genes for s in g["previous_symbols"].split("|")
-               if DATE_LIKE.fullmatch(s) and s not in ("SEP3", "FEB3")]
+               if DATE_LIKE.fullmatch(s) and s not in ("SEP3", "FEB3", "SEPT13")]
     renamed.sort(key=lambda r: (re.sub(r"\d", "", r["old_symbol"]), int(re.sub(r"\D", "", r["old_symbol"]))))
-    assert len({r["hgnc_id"] for r in renamed}) == len(renamed) >= 28, len(renamed)
+    assert len({r["hgnc_id"] for r in renamed}) == len(renamed) >= 27, len(renamed)
     still = [g["symbol"] for g in genes if DATE_LIKE.fullmatch(g["symbol"])]
     assert not still, f"an approved symbol reads as a date: {still}"
     write("date-like-symbols.csv", list(renamed[0]), renamed)

@@ -58,7 +58,7 @@
         },
         "date-like-symbols": {
           "key": "old_symbol",
-          "minRows": 28
+          "minRows": 27
         }
       }
     }
