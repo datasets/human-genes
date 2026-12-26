@@ -179,7 +179,13 @@
             "mark": {
               "type": "text",
               "dy": -12,
-              "fontSize": 12
+              "fontSize": 12,
+              "align": {
+                "expr": "datum.mb > 200 && length(datum.text) > 3 ? 'right' : 'center'"
+              },
+              "dx": {
+                "expr": "datum.mb > 200 && length(datum.text) > 3 ? 14 : 0"
+              }
             },
             "encoding": {
               "text": {
